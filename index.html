@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineAPI</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  /* ─── TOKENS ─────────────────────────────────── */
+  :root {
+    --bg:        #0c0c0f;
+    --surface:   #14141a;
+    --card:      #1c1c25;
+    --border:    #2a2a38;
+    --red:       #e63946;
+    --red-dim:   #7a1c23;
+    --gold:      #f4a347;
+    --text:      #e8e8f0;
+    --muted:     #7a7a9a;
+    --radius:    10px;
+    --font-dis:  'Bebas Neue', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  /* ─── RESET ──────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+  button { cursor: pointer; border: none; font-family: var(--font-body); }
+  input, textarea, select { font-family: var(--font-body); }
+
+  /* ─── SCROLLBAR ──────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ─── NAVBAR ─────────────────────────────────── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(12,12,15,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; height: 58px;
+  }
+  .nav-logo {
+    font-family: var(--font-dis); font-size: 26px;
+    letter-spacing: 2px; color: var(--red);
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-btn {
+    background: none; color: var(--muted); font-size: 13px;
+    padding: 6px 14px; border-radius: 6px;
+    transition: color .2s, background .2s;
+  }
+  .nav-btn:hover { color: var(--text); background: var(--border); }
+  .nav-btn.active { color: var(--text); background: var(--card); }
+  .nav-auth { display: flex; gap: 8px; align-items: center; }
+  #userLabel { font-size: 13px; color: var(--muted); }
+
+  /* ─── PAGES ──────────────────────────────────── */
+  .page { display: none; padding: 40px 32px; max-width: 1200px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ─── HERO ───────────────────────────────────── */
+  .hero {
+    text-align: center; padding: 80px 20px 60px;
+  }
+  .hero h1 {
+    font-family: var(--font-dis); font-size: clamp(56px, 10vw, 110px);
+    line-height: .95; letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--text) 30%, var(--red));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { margin-top: 16px; color: var(--muted); font-size: 15px; max-width: 480px; margin-inline: auto; }
+  .hero-actions { margin-top: 32px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ─── BTNS ───────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 22px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    transition: transform .15s, opacity .15s;
+  }
+  .btn:hover { transform: translateY(-1px); opacity: .9; }
+  .btn-primary { background: var(--red); color: #fff; }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-sm { padding: 7px 14px; font-size: 12px; }
+  .btn-gold { background: var(--gold); color: #000; font-weight: 600; }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-dim); }
+
+  /* ─── FILTROS ────────────────────────────────── */
+  .filters {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 32px; align-items: center;
+  }
+  .filters input, .filters select {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius);
+    padding: 9px 14px; font-size: 13px;
+  }
+  .filters input::placeholder { color: var(--muted); }
+  .filters input:focus, .filters select:focus {
+    outline: none; border-color: var(--red);
+  }
+
+  /* ─── GRID PELÍCULAS ─────────────────────────── */
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 20px;
+  }
+  .movie-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    cursor: pointer; transition: transform .2s, border-color .2s;
+  }
+  .movie-card:hover { transform: translateY(-4px); border-color: var(--red); }
+  .movie-card img {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover;
+    background: var(--border);
+  }
+  .movie-card-placeholder {
+    width: 100%; aspect-ratio: 2/3;
+    background: var(--border); display: flex; align-items: center;
+    justify-content: center; font-size: 40px;
+  }
+  .movie-card-body { padding: 12px; }
+  .movie-card-title { font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .movie-card-meta { margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .movie-card-year { font-size: 11px; color: var(--muted); }
+  .badge-rating {
+    background: var(--gold); color: #000;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .badge-genre {
+    margin-top: 5px; display: inline-block;
+    background: var(--border); color: var(--muted);
+    font-size: 10px; padding: 2px 8px; border-radius: 20px;
+  }
+
+  /* ─── MODAL DETALLE ──────────────────────────── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,.82); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; max-width: 760px; width: 100%;
+    max-height: 90vh; overflow-y: auto; position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--card); color: var(--muted);
+    border-radius: 50%; width: 32px; height: 32px;
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    z-index: 10; transition: color .2s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-hero { position: relative; height: 280px; overflow: hidden; }
+  .modal-hero img { width: 100%; height: 100%; object-fit: cover; }
+  .modal-hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--surface) 0%, transparent 60%);
+  }
+  .modal-body { padding: 24px; }
+  .modal-title { font-family: var(--font-dis); font-size: 38px; letter-spacing: 1px; }
+  .modal-meta { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0 16px; align-items: center; }
+  .modal-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .modal-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 20px; }
+  .modal-img-item img { width: 100%; border-radius: 6px; aspect-ratio: 16/9; object-fit: cover; }
+  .modal-img-cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .modal-actions { margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ─── FORMULARIOS ────────────────────────────── */
+  .form-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px;
+    max-width: 560px;
+  }
+  .form-title { font-family: var(--font-dis); font-size: 28px; margin-bottom: 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 14px; font-size: 14px;
+    transition: border-color .2s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus { outline: none; border-color: var(--red); }
+  .form-group textarea { resize: vertical; min-height: 90px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-msg { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none; }
+  .form-msg.success { background: #0d2e1a; color: #4ade80; display: block; }
+  .form-msg.error   { background: #2e0d0f; color: #f87171; display: block; }
+
+  /* ─── TABLA ADMIN ────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 14px; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 500; text-transform: uppercase; font-size: 11px; letter-spacing: .5px; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: var(--card); }
+  .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-pending  { background: #2e2510; color: var(--gold); }
+  .badge-approved { background: #0d2e1a; color: #4ade80; }
+  .badge-rejected { background: #2e0d0f; color: #f87171; }
+
+  /* ─── SECTION TITLES ─────────────────────────── */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .section-title { font-family: var(--font-dis); font-size: 32px; letter-spacing: 1px; }
+
+  /* ─── EMPTY STATE ────────────────────────────── */
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* ─── LOADER ─────────────────────────────────── */
+  .loader { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+  .spin { display: inline-block; width: 22px; height: 22px; border: 2px solid var(--border); border-top-color: var(--red); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── TABS ───────────────────────────────────── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    background: none; color: var(--muted); font-size: 13px;
+    padding: 10px 18px; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: color .2s, border-color .2s;
+  }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--red); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  @media (max-width: 600px) {
+    nav { padding: 0 16px; }
+    .page { padding: 24px 16px; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ═══════════════════════════════════════════ -->
+<nav>
+  <div class="nav-logo">CINE<span>API</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home')">Inicio</button>
+    <button class="nav-btn" onclick="showPage('catalogo')">Catálogo</button>
+    <button class="nav-btn" id="btnSolicitar" onclick="showPage('solicitar')" style="display:none">Proponer</button>
+    <button class="nav-btn" id="btnAdmin" onclick="showPage('admin')" style="display:none">Admin</button>
+  </div>
+  <div class="nav-auth">
+    <span id="userLabel"></span>
+    <button class="btn btn-ghost btn-sm" id="btnLogin" onclick="showPage('login')">Iniciar sesión</button>
+    <button class="btn btn-primary btn-sm" id="btnRegister" onclick="showPage('registro')">Registrarse</button>
+    <button class="btn btn-ghost btn-sm" id="btnLogout" style="display:none" onclick="logout()">Salir</button>
+  </div>
+</nav>
+
+<!-- ═══ HOME ══════════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <h1>Tu plataforma<br/>de cine</h1>
+    <p>Explora el catálogo, propone películas y disfrútalas desde cualquier dispositivo.</p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="showPage('catalogo')">Explorar catálogo</button>
+      <button class="btn btn-ghost" onclick="showPage('registro')">Crear cuenta</button>
+    </div>
+  </div>
+  <!-- Preview películas recientes -->
+  <div class="section-head">
+    <span class="section-title">Recientes</span>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('catalogo')">Ver todo →</button>
+  </div>
+  <div class="movies-grid" id="homeGrid">
+    <div class="loader"><div class="spin"></div></div>
+  </div>
+</div>
+
+<!-- ═══ CATÁLOGO ══════════════════════════════════════════ -->
+<div class="page" id="page-catalogo">
+  <div class="section-head">
+    <span class="section-title">Catálogo</span>
+  </div>
+  <div class="filters">
+    <input type="text" id="searchInput" placeholder="Buscar película…" oninput="filtrarCatalogo()"/>
+    <select id="generoFilter" onchange="filtrarCatalogo()">
+      <option value="">Todos los géneros</option>
+      <option>Acción</option><option>Drama</option><option>Comedia</option>
+      <option>Terror</option><option>Ciencia ficción</option><option>Animación</option>
+      <option>Documental</option><option>Romance</option><option>Thriller</option>
+    </select>
+    <input type="number" id="anioFilter" placeholder="Año" min="1900" max="2099" style="width:90px" oninput="filtrarCatalogo()"/>
+    <input type="number" id="ratingFilter" placeholder="Rating mín." min="0" max="10" step="0.1" style="width:110px" oninput="filtrarCatalogo()"/>
+  </div>
+  <div class="movies-grid" id="catalogoGrid">
+    <div class="loader"><div class="spin"></div></div>
+  </div>
+</div>
+
+<!-- ═══ PROPONER PELÍCULA ══════════════════════════════════ -->
+<div class="page" id="page-solicitar">
+  <div class="section-head">
+    <span class="section-title">Proponer película</span>
+  </div>
+  <div class="form-card">
+    <p style="font-size:13px;color:var(--muted);margin-bottom:24px">
+      Envía tu propuesta con el enlace donde está alojada la película. Un administrador la revisará y la publicará si cumple los requisitos.
+    </p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre *</label>
+        <input type="text" id="s_nombre" placeholder="Título de la película"/>
+      </div>
+      <div class="form-group">
+        <label>Género *</label>
+        <select id="s_genero">
+          <option value="">Seleccionar…</option>
+          <option>Acción</option><option>Drama</option><option>Comedia</option>
+          <option>Terror</option><option>Ciencia ficción</option><option>Animación</option>
+          <option>Documental</option><option>Romance</option><option>Thriller</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Año de lanzamiento</label>
+        <input type="number" id="s_anio" placeholder="2024" min="1900" max="2099"/>
+      </div>
+      <div class="form-group">
+        <label>Puntuación (0-10)</label>
+        <input type="number" id="s_puntuacion" placeholder="8.5" min="0" max="10" step="0.1"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Descripción *</label>
+      <textarea id="s_descripcion" placeholder="Sinopsis de la película…"></textarea>
+    </div>
+    <div class="form-group">
+      <label>URL de portada</label>
+      <input type="url" id="s_portada" placeholder="https://imagen.com/portada.jpg"/>
+    </div>
+    <div class="form-group">
+      <label>Enlace de la película *</label>
+      <input type="url" id="s_enlace" placeholder="https://drive.google.com/… o https://youtube.com/…"/>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px" onclick="enviarSolicitud()">
+      Enviar solicitud
+    </button>
+    <div class="form-msg" id="solMsg"></div>
+  </div>
+
+  <div style="margin-top:40px">
+    <div class="section-head"><span class="section-title">Mis solicitudes</span></div>
+    <div id="misSolicitudesWrap"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+</div>
+
+<!-- ═══ LOGIN ═════════════════════════════════════════════ -->
+<div class="page" id="page-login">
+  <div class="form-card">
+    <div class="form-title">Iniciar sesión</div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="l_user" placeholder="tu_usuario"/>
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="l_pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Entrar</button>
+    <div class="form-msg" id="loginMsg"></div>
+    <p style="margin-top:16px;font-size:13px;color:var(--muted)">
+      ¿No tienes cuenta? <a onclick="showPage('registro')" style="color:var(--red);cursor:pointer">Regístrate</a>
+    </p>
+  </div>
+</div>
+
+<!-- ═══ REGISTRO ══════════════════════════════════════════ -->
+<div class="page" id="page-registro">
+  <div class="form-card">
+    <div class="form-title">Crear cuenta</div>
+    <div class="form-group">
+      <label>Usuario *</label>
+      <input type="text" id="r_user" placeholder="tu_usuario"/>
+    </div>
+    <div class="form-group">
+      <label>Email *</label>
+      <input type="email" id="r_email" placeholder="correo@email.com"/>
+    </div>
+    <div class="form-group">
+      <label>Contraseña *</label>
+      <input type="password" id="r_pass" placeholder="••••••••"/>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doRegistro()">Registrarse</button>
+    <div class="form-msg" id="regMsg"></div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN ═════════════════════════════════════════════ -->
+<div class="page" id="page-admin">
+  <div class="section-head"><span class="section-title">Panel Admin</span></div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-solicitudes', this)">Solicitudes</button>
+    <button class="tab-btn" onclick="switchTab('tab-subir', this)">Subir archivo</button>
+    <button class="tab-btn" onclick="switchTab('tab-web', this)">Extraer de web</button>
+  </div>
+
+  <!-- Solicitudes -->
+  <div class="tab-pane active" id="tab-solicitudes">
+    <div id="solicitudesWrap"><div class="loader"><div class="spin"></div></div></div>
+  </div>
+
+  <!-- Subir archivo local -->
+  <div class="tab-pane" id="tab-subir">
+    <div class="form-card">
+      <div class="form-title">Subir archivo local</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre *</label>
+          <input type="text" id="a_nombre"/>
+        </div>
+        <div class="form-group">
+          <label>Género *</label>
+          <select id="a_genero">
+            <option value="">Seleccionar…</option>
+            <option>Acción</option><option>Drama</option><option>Comedia</option>
+            <option>Terror</option><option>Ciencia ficción</option><option>Animación</option>
+            <option>Documental</option><option>Romance</option><option>Thriller</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Año</label>
+          <input type="number" id="a_anio" placeholder="2024"/>
+        </div>
+        <div class="form-group">
+          <label>Puntuación</label>
+          <input type="number" id="a_puntuacion" placeholder="8.5" step="0.1"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea id="a_descripcion"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Archivo de película (mp4, mkv…)</label>
+        <input type="file" id="a_archivo" accept="video/*,.mkv"/>
+      </div>
+      <div class="form-group">
+        <label>Imagen de portada</label>
+        <input type="file" id="a_portada" accept="image/*"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="subirArchivo()">Subir película</button>
+      <div class="form-msg" id="archivoMsg"></div>
+    </div>
+  </div>
+
+  <!-- Extraer de web -->
+  <div class="tab-pane" id="tab-web">
+    <div class="form-card">
+      <div class="form-title">Extraer desde web</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px">
+        Ingresa una URL de IMDb, FilmAffinity u otro sitio. El sistema extraerá automáticamente el título, descripción e imágenes.
+      </p>
+      <div class="form-group">
+        <label>URL del sitio *</label>
+        <input type="url" id="w_url" placeholder="https://www.imdb.com/title/tt1375666/"/>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn btn-ghost" onclick="previsualizarWeb()">Previsualizar</button>
+        <button class="btn btn-primary" onclick="extraerWeb()">Extraer y publicar</button>
+      </div>
+      <div class="form-msg" id="webMsg"></div>
+      <div id="webPreview" style="margin-top:20px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MODAL DETALLE ══════════════════════════════════════ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- ═══ SCRIPTS ════════════════════════════════════════════ -->
+<script>
+// ─── CONFIG ────────────────────────────────────────────────
+const API = 'https://cine-api-production-d4b4.up.railway.app'; // Cambia por tu URL en producción
+
+// ─── ESTADO ────────────────────────────────────────────────
+let token = localStorage.getItem('token') || null;
+let userRol = localStorage.getItem('rol') || null;
+let userName = localStorage.getItem('user') || null;
+let todasPeliculas = [];
+
+// ─── INIT ───────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  updateAuthUI();
+  cargarHomeGrid();
+  cargarCatalogo();
+});
+
+// ─── NAVEGACIÓN ─────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+
+  if (id === 'solicitar') cargarMisSolicitudes();
+  if (id === 'admin')     cargarSolicitudesAdmin();
+  if (id === 'catalogo')  cargarCatalogo();
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── AUTH UI ─────────────────────────────────────────────────
+function updateAuthUI() {
+  const loggedIn = !!token;
+  document.getElementById('btnLogin').style.display    = loggedIn ? 'none' : '';
+  document.getElementById('btnRegister').style.display = loggedIn ? 'none' : '';
+  document.getElementById('btnLogout').style.display   = loggedIn ? '' : 'none';
+  document.getElementById('btnSolicitar').style.display = loggedIn ? '' : 'none';
+  document.getElementById('btnAdmin').style.display    = (loggedIn && userRol === 'ADMIN') ? '' : 'none';
+  document.getElementById('userLabel').textContent     = loggedIn ? `👤 ${userName}` : '';
+}
+
+function logout() {
+  token = null; userRol = null; userName = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('rol');
+  localStorage.removeItem('user');
+  updateAuthUI();
+  showPage('home');
+}
+
+// ─── AUTH ACTIONS ─────────────────────────────────────────────
+async function doLogin() {
+  const username = document.getElementById('l_user').value;
+  const password = document.getElementById('l_pass').value;
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al iniciar sesión');
+    token = data.token; userRol = data.rol; userName = data.username;
+    localStorage.setItem('token', token);
+    localStorage.setItem('rol', userRol);
+    localStorage.setItem('user', userName);
+    updateAuthUI();
+    showPage('home');
+  } catch(e) { showMsg('loginMsg', e.message, false); }
+}
+
+async function doRegistro() {
+  const username = document.getElementById('r_user').value;
+  const email    = document.getElementById('r_email').value;
+  const password = document.getElementById('r_pass').value;
+  try {
+    const res = await fetch(`${API}/api/auth/registro`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al registrar');
+    showMsg('regMsg', '¡Cuenta creada! Ahora inicia sesión.', true);
+    setTimeout(() => showPage('login'), 1500);
+  } catch(e) { showMsg('regMsg', e.message, false); }
+}
+
+// ─── PELÍCULAS ─────────────────────────────────────────────────
+async function cargarHomeGrid() {
+  try {
+    const res = await fetch(`${API}/api/peliculas`);
+    const data = await res.json();
+    const recientes = data.slice(-8).reverse();
+    document.getElementById('homeGrid').innerHTML = renderGrid(recientes);
+  } catch {
+    document.getElementById('homeGrid').innerHTML = '<div class="empty"><div class="empty-icon">🎬</div><p>No se pudieron cargar películas</p></div>';
+  }
+}
+
+async function cargarCatalogo() {
+  try {
+    const res = await fetch(`${API}/api/peliculas`);
+    todasPeliculas = await res.json();
+    filtrarCatalogo();
+  } catch {
+    document.getElementById('catalogoGrid').innerHTML = '<div class="empty"><div class="empty-icon">📡</div><p>No se pudo conectar con la API</p></div>';
+  }
+}
+
+function filtrarCatalogo() {
+  const q       = document.getElementById('searchInput').value.toLowerCase();
+  const genero  = document.getElementById('generoFilter').value.toLowerCase();
+  const anio    = document.getElementById('anioFilter').value;
+  const rating  = parseFloat(document.getElementById('ratingFilter').value) || 0;
+
+  const filtradas = todasPeliculas.filter(p =>
+    (!q      || p.nombre.toLowerCase().includes(q)) &&
+    (!genero || (p.genero || '').toLowerCase().includes(genero)) &&
+    (!anio   || p.anioLanzamiento == anio) &&
+    p.puntuacion >= rating
+  );
+
+  document.getElementById('catalogoGrid').innerHTML =
+    filtradas.length ? renderGrid(filtradas)
+    : '<div class="empty"><div class="empty-icon">🔍</div><p>Sin resultados</p></div>';
+}
+
+function renderGrid(peliculas) {
+  return peliculas.map(p => `
+    <div class="movie-card" onclick='abrirDetalle(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
+      ${p.portadaUrl
+        ? `<img src="${p.portadaUrl}" alt="${p.nombre}" loading="lazy" onerror="this.outerHTML='<div class=movie-card-placeholder>🎬</div>'">`
+        : `<div class="movie-card-placeholder">🎬</div>`}
+      <div class="movie-card-body">
+        <div class="movie-card-title">${p.nombre}</div>
+        <div class="movie-card-meta">
+          <span class="movie-card-year">${p.anioLanzamiento || '—'}</span>
+          ${p.puntuacion ? `<span class="badge-rating">⭐ ${p.puntuacion}</span>` : ''}
+        </div>
+        ${p.genero ? `<span class="badge-genre">${p.genero}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── MODAL DETALLE ──────────────────────────────────────────────
+function abrirDetalle(p) {
+  const imgsHtml = (p.imagenes || []).map(img => `
+    <div class="modal-img-item">
+      <img src="${img.url}" alt="${img.descripcion||''}" loading="lazy">
+      ${img.descripcion ? `<div class="modal-img-cap">${img.descripcion}</div>` : ''}
+    </div>
+  `).join('');
+
+  const verBtn = (p.enlaceStream || p.archivoLocal) ? `
+    <a href="${p.enlaceStream || '/'+p.archivoLocal}" target="_blank" class="btn btn-primary">▶ Ver película</a>
+  ` : '';
+
+  const adminBtns = userRol === 'ADMIN' ? `
+    <button class="btn btn-danger btn-sm" onclick="eliminarPelicula('${p.id}')">🗑 Eliminar</button>
+  ` : '';
+
+  document.getElementById('modalContent').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    ${p.portadaUrl ? `<div class="modal-hero"><img src="${p.portadaUrl}" alt="${p.nombre}"><div class="modal-hero-overlay"></div></div>` : ''}
+    <div class="modal-body">
+      <div class="modal-title">${p.nombre}</div>
+      <div class="modal-meta">
+        ${p.anioLanzamiento ? `<span style="color:var(--muted);font-size:14px">${p.anioLanzamiento}</span>` : ''}
+        ${p.genero ? `<span class="badge-genre">${p.genero}</span>` : ''}
+        ${p.puntuacion ? `<span class="badge-rating">⭐ ${p.puntuacion} / 10</span>` : ''}
+      </div>
+      ${p.descripcion ? `<p class="modal-desc">${p.descripcion}</p>` : ''}
+      ${imgsHtml ? `<div class="modal-images">${imgsHtml}</div>` : ''}
+      <div class="modal-actions">${verBtn}${adminBtns}</div>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('open');
+}
+
+async function eliminarPelicula(id) {
+  if (!confirm('¿Eliminar esta película?')) return;
+  await fetch(`${API}/api/peliculas/${id}`, { method:'DELETE', headers: authHeaders() });
+  closeModal();
+  cargarCatalogo();
+  cargarHomeGrid();
+}
+
+// ─── SOLICITUDES ────────────────────────────────────────────────
+async function enviarSolicitud() {
+  const body = {
+    nombre: document.getElementById('s_nombre').value,
+    genero: document.getElementById('s_genero').value,
+    anioLanzamiento: parseInt(document.getElementById('s_anio').value)||0,
+    puntuacion: parseFloat(document.getElementById('s_puntuacion').value)||0,
+    descripcion: document.getElementById('s_descripcion').value,
+    portadaUrl: document.getElementById('s_portada').value,
+    enlaceStream: document.getElementById('s_enlace').value,
+  };
+  try {
+    const res = await fetch(`${API}/api/solicitudes`, {
+      method:'POST', headers: { 'Content-Type':'application/json', ...authHeaders() },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error al enviar');
+    showMsg('solMsg', '✅ Solicitud enviada. El administrador la revisará pronto.', true);
+    cargarMisSolicitudes();
+  } catch(e) { showMsg('solMsg', e.message, false); }
+}
+
+async function cargarMisSolicitudes() {
+  if (!token) return;
+  const wrap = document.getElementById('misSolicitudesWrap');
+  wrap.innerHTML = '<div class="loader"><div class="spin"></div></div>';
+  try {
+    const res = await fetch(`${API}/api/solicitudes/mis`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.length) { wrap.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No has enviado solicitudes aún</p></div>'; return; }
+    wrap.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>Película</th><th>Fecha</th><th>Estado</th><th>Comentario</th></tr>
+      ${data.map(s => `<tr>
+        <td><strong>${s.nombre}</strong></td>
+        <td style="color:var(--muted);font-size:12px">${formatDate(s.fechaSolicitud)}</td>
+        <td>${badgeEstado(s.estado)}</td>
+        <td style="font-size:12px;color:var(--muted)">${s.comentarioAdmin||'—'}</td>
+      </tr>`).join('')}
+    </table></div>`;
+  } catch { wrap.innerHTML = '<p style="color:var(--muted)">Error al cargar</p>'; }
+}
+
+// ─── ADMIN ──────────────────────────────────────────────────────
+async function cargarSolicitudesAdmin() {
+  const wrap = document.getElementById('solicitudesWrap');
+  wrap.innerHTML = '<div class="loader"><div class="spin"></div></div>';
+  try {
+    const res = await fetch(`${API}/api/admin/solicitudes`, { headers: authHeaders() });
+    const data = await res.json();
+    if (!data.length) { wrap.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No hay solicitudes</p></div>'; return; }
+    wrap.innerHTML = `<div class="table-wrap"><table>
+      <tr><th>Película</th><th>Usuario</th><th>Enlace</th><th>Estado</th><th>Acciones</th></tr>
+      ${data.map(s => `<tr>
+        <td><strong>${s.nombre}</strong><br><span style="font-size:11px;color:var(--muted)">${s.genero||''} ${s.anioLanzamiento||''}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${s.usuarioNombre}</td>
+        <td><a href="${s.enlaceStream}" target="_blank" style="color:var(--red);font-size:12px">Ver enlace</a></td>
+        <td>${badgeEstado(s.estado)}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          ${s.estado==='PENDIENTE' ? `
+            <button class="btn btn-sm" style="background:#0d2e1a;color:#4ade80" onclick="accionSolicitud('${s.id}','aprobar')">✓ Aprobar</button>
+            <button class="btn btn-sm btn-danger" onclick="accionSolicitud('${s.id}','rechazar')">✕ Rechazar</button>
+          ` : '—'}
+        </td>
+      </tr>`).join('')}
+    </table></div>`;
+  } catch { wrap.innerHTML = '<p style="color:var(--muted)">Error al cargar</p>'; }
+}
+
+async function accionSolicitud(id, accion) {
+  const comentario = prompt(accion === 'aprobar' ? 'Comentario (opcional):' : 'Motivo de rechazo:') || '';
+  try {
+    const res = await fetch(`${API}/api/admin/solicitudes/${id}/${accion}`, {
+      method: 'PUT', headers: { 'Content-Type':'application/json', ...authHeaders() },
+      body: JSON.stringify({ comentario })
+    });
+    if (!res.ok) throw new Error('Error');
+    cargarSolicitudesAdmin();
+    if (accion === 'aprobar') { cargarCatalogo(); cargarHomeGrid(); }
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+async function subirArchivo() {
+  const fd = new FormData();
+  fd.append('nombre',           document.getElementById('a_nombre').value);
+  fd.append('genero',           document.getElementById('a_genero').value);
+  fd.append('anioLanzamiento',  document.getElementById('a_anio').value || 0);
+  fd.append('puntuacion',       document.getElementById('a_puntuacion').value || 0);
+  fd.append('descripcion',      document.getElementById('a_descripcion').value);
+  const arch = document.getElementById('a_archivo').files[0];
+  const port = document.getElementById('a_portada').files[0];
+  if (arch) fd.append('archivo', arch);
+  if (port) fd.append('portada', port);
+  try {
+    const res = await fetch(`${API}/api/admin/peliculas/subir-archivo`, {
+      method:'POST', headers: authHeaders(), body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error');
+    showMsg('archivoMsg', '✅ Película subida y publicada', true);
+    cargarCatalogo(); cargarHomeGrid();
+  } catch(e) { showMsg('archivoMsg', e.message, false); }
+}
+
+async function previsualizarWeb() {
+  const url = document.getElementById('w_url').value;
+  if (!url) return;
+  document.getElementById('webPreview').innerHTML = '<div class="loader"><div class="spin"></div></div>';
+  try {
+    const res = await fetch(`${API}/api/admin/peliculas/previsualizar-web`, {
+      method:'POST', headers: { 'Content-Type':'application/json', ...authHeaders() },
+      body: JSON.stringify({ url })
+    });
+    const p = await res.json();
+    document.getElementById('webPreview').innerHTML = `
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;display:flex;gap:16px">
+        ${p.portadaUrl ? `<img src="${p.portadaUrl}" style="width:80px;border-radius:6px;object-fit:cover">` : ''}
+        <div>
+          <strong style="font-size:16px">${p.nombre||'Sin título'}</strong><br>
+          <span style="font-size:12px;color:var(--muted)">${p.genero||''} ${p.anioLanzamiento||''} ${p.puntuacion?'⭐'+p.puntuacion:''}</span><br>
+          <p style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5">${(p.descripcion||'').slice(0,200)}…</p>
+        </div>
+      </div>
+    `;
+    showMsg('webMsg', 'Vista previa lista. Haz clic en "Extraer y publicar" para guardar.', true);
+  } catch(e) { showMsg('webMsg', 'No se pudo acceder al sitio: ' + e.message, false); document.getElementById('webPreview').innerHTML=''; }
+}
+
+async function extraerWeb() {
+  const url = document.getElementById('w_url').value;
+  if (!url) return;
+  try {
+    const res = await fetch(`${API}/api/admin/peliculas/desde-web`, {
+      method:'POST', headers: { 'Content-Type':'application/json', ...authHeaders() },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Error');
+    showMsg('webMsg', `✅ "${data.pelicula?.nombre}" publicada exitosamente`, true);
+    cargarCatalogo(); cargarHomeGrid();
+    document.getElementById('webPreview').innerHTML = '';
+    document.getElementById('w_url').value = '';
+  } catch(e) { showMsg('webMsg', e.message, false); }
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────
+function authHeaders() {
+  return token ? { 'Authorization': 'Bearer ' + token } : {};
+}
+
+function showMsg(id, msg, ok) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'form-msg ' + (ok ? 'success' : 'error');
+}
+
+function badgeEstado(estado) {
+  const map = { PENDIENTE: 'badge-pending', APROBADA: 'badge-approved', RECHAZADA: 'badge-rejected' };
+  return `<span class="badge ${map[estado]||''}">${estado}</span>`;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('es-CO', { day:'2-digit', month:'short', year:'numeric' });
+}
+</script>
+</body>
+</html>
